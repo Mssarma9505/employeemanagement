@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Employee CRUD App</title>
+
+  <style>
+    /* MAIN LAYOUT */
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #eef3f9;  /* Light blue background */
+      color: #333;
+    }
+
+    h1 {
+      text-align: center;
+      padding: 20px;
+      background: #1e3a8a;
+      color: white;
+      margin: 0;
+      font-size: 28px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 40px auto;
+      background: white;
+      padding: 25px 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    h3 {
+      color: #1e3a8a;
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+
+    /* INPUT FIELDS */
+    input {
+      margin: 5px 10px 10px 0;
+      padding: 10px;
+      width: 250px;
+      border: 1px solid #bfc7d8;
+      border-radius: 6px;
+      font-size: 14px;
+      background: #f8fafc;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 4px rgba(37, 99, 235, 0.3);
+    }
+
+    /* BUTTONS */
+    button {
+      padding: 10px 18px;
+      margin: 5px;
+      cursor: pointer;
+      background-color: #1e40af;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background-color: #3b82f6;
+    }
+
+    /* TABLE */
+    table {
+      width: 100%;
+      margin-top: 20px;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 8px;
+      background: white;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    th {
+      background: #1e3a8a;
+      color: white;
+      padding: 12px;
+      text-align: left;
+      font-size: 15px;
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    tr:hover {
+      background: #e0e7ff;
+    }
+
+    /* EDIT BOX */
+    .edit-box {
+      background: #e0f2fe;
+      padding: 20px;
+      margin-top: 20px;
+      border-left: 5px solid #0284c7;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .edit-box h3 {
+      margin-top: 0;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Employee Management (CRUD)</h1>
+
+  <div class="container">
+
+    <h3>Add Employee</h3>
+    <input id="name" placeholder="Name">
+    <input id="email" placeholder="Email">
+    <input id="position" placeholder="Position">
+    <input id="task" placeholder="Task">
+    <input id="company" placeholder="Company Name">
+    <button onclick="addEmployee()">Add</button>
+
+    <h3>Employee List</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Position</th>
+          <th>Task</th>
+          <th>Company</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+
+    <div id="editSection"></div>
+  </div>
+
+  <script>
+    const API = "/api/employees";
+
+    async function addEmployee() {
+      const emp = {
+        name: document.getElementById("name").value,
+        email: document.getElementById("email").value,
+        position: document.getElementById("position").value,
+        task: document.getElementById("task").value,
+        company: document.getElementById("company").value
+      };
+
+      await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(emp)
+      });
+
+      loadEmployees();
+      clearInputs();
+    }
+
+    function clearInputs() {
+      document.getElementById("name").value = "";
+      document.getElementById("email").value = "";
+      document.getElementById("position").value = "";
+      document.getElementById("task").value = "";
+      document.getElementById("company").value = "";
+    }
+
+    async function loadEmployees() {
+      const res = await fetch(API);
+      const data = await res.json();
+
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = "";
+
+      data.employees.forEach(emp => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${emp.name}</td>
+            <td>${emp.email}</td>
+            <td>${emp.position}</td>
+            <td>${emp.task}</td>
+            <td>${emp.company}</td>
+            <td>
+              <button onclick="showEdit('${emp._id}', '${emp.name}', '${emp.email}', '${emp.position}', '${emp.task}', '${emp.company}')">Edit</button>
+              <button onclick="deleteEmployee('${emp._id}')">Delete</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function showEdit(id, name, email, position, task, company) {
+      document.getElementById("editSection").innerHTML = `
+        <div class="edit-box">
+          <h3>Edit Employee</h3>
+          <input id="editName" value="${name}">
+          <input id="editEmail" value="${email}">
+          <input id="editPosition" value="${position}">
+          <input id="editTask" value="${task}">
+          <input id="editCompany" value="${company}">
+          <button onclick="updateEmployee('${id}')">Update</button>
+          <button onclick="cancelEdit()">Cancel</button>
+        </div>
+      `;
+    }
+
+    function cancelEdit() {
+      document.getElementById("editSection").innerHTML = "";
+    }
+
+    async function updateEmployee(id) {
+      const updatedData = {
+        name: document.getElementById("editName").value,
+        email: document.getElementById("editEmail").value,
+        position: document.getElementById("editPosition").value,
+        task: document.getElementById("editTask").value,
+        company: document.getElementById("editCompany").value
+      };
+
+      await fetch(`${API}/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedData)
+      });
+
+      cancelEdit();
+      loadEmployees();
+    }
+
+    async function deleteEmployee(id) {
+      await fetch(`${API}/${id}`, { method: "DELETE" });
+      loadEmployees();
+    }
+
+    loadEmployees();
+  </script>
+
+</body>
+</html>
